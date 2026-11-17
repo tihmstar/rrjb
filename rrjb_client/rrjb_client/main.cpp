@@ -28,6 +28,7 @@ static struct option longopts[] = {
     { "wait",           no_argument,        NULL, 'w' },
 
     { "fstab-rw",       no_argument,        NULL,  0  },
+    { "ramdisk-rw",     no_argument,        NULL,  0  },
     { "reboot",         no_argument,        NULL,  0  },
     { NULL, 0, NULL, 0 }
 };
@@ -42,6 +43,7 @@ static void cmd_help(){
             "  -u, --udid <UDID>\t\tSelect device by UDID\n"
             "  -w, --wait\t\t\tWait for device\n"
             "      --fstab-rw\t\tmark rootfs as rw in /etc/fstab\n"
+            "      --ramdisk-rw\t\tRemount ramdisk to be RW\n"
             "      --reboot\t\t\treboot device\n"
            );
 }
@@ -96,10 +98,6 @@ int main_r(int argc, const char * argv[]) {
             
             {
                 //init
-                info("[+] Remounting ramdisk RW");
-                rrjb->remountRamdisk();
-                info("[*] Ramdisk mounted RW!");
-                
                 info("[+] Mounting Rootfs");
                 rrjb->mountRootFS();
                 info("[*] Rootfs mounted!");
@@ -154,6 +152,10 @@ int main_r(int argc, const char * argv[]) {
                     info("[+] Modifying /etf/fstab to mount / as rw");
                     getrrjb()->fstabRootRW();
                     info("[*] fstab modified!");
+                }else if (curopt == "fstab-rw") {
+                    info("[+] Remounting ramdisk RW");
+                    getrrjb()->remountRamdisk();
+                    info("[*] Ramdisk mounted RW!");
                 } else if (curopt == "reboot") {
                     info("[+] Rebooting device");
                     getrrjb()->reboot();

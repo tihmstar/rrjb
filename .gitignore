@@ -32,3 +32,5 @@ xcshareddata
 *buildroot*
 COPYING
 INSTALL
+rrjb_server/rrjb_server
+rrjb_client/rrjb_client/rrjb_client

@@ -109,6 +109,12 @@ void RRJB::deleteFile(const char *path){
     retassure((fd = _dev.openPort(DELETEFILE_PORT)) != -1, "Failed to open delete port");
     IDevice::deviceSend(fd, path, strlen(path));
     IDevice::deviceSend(fd, "\n", 1);
+    try {
+        uint8_t byte;
+        IDevice::deviceReceive(fd, &byte, 1);
+    } catch (...) {
+        //
+    }
 }
 
 void RRJB::putFile(const char *path, const void *data, size_t size){

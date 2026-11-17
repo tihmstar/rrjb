@@ -21,6 +21,7 @@
 #include <string.h>
 #include <stdbool.h>
 #include <fcntl.h>
+#include <dirent.h>
 
 //BEGIN libgeneral
 #define cassure(a) do{ if ((a) == 0){err=__LINE__; goto error;} }while(0)
@@ -89,6 +90,50 @@ int error(const char *str, ...){
     ret = printf("[ERROR] %s\n",buf);
     safeFree(buf);
     return ret;
+}
+
+void remove_recursive(const char *path_){
+    int err = 0;
+    struct stat fst = {};        
+    if (stat(path_, &fst) != 0) return;
+    DIR *d = NULL;
+    char *path = strdup(path_);
+
+    struct dirent *dir = NULL;
+    size_t pathlen = strlen(path_);
+
+    //path exists
+    if (S_ISDIR(fst.st_mode)) {
+        //is directory
+        if (path[pathlen-1] != '/') {
+          pathlen += 1;
+          path = realloc(path, pathlen+1);
+          path[pathlen-1] = '/';
+          path[pathlen] = '\0';
+        }
+
+        {
+            cretassure(d = opendir(path), "Failed to open dir with err=%d (%s), but dir does exists",errno,strerror(errno));            
+            while ((dir = readdir(d))) { //remove all subdirs and files
+                if (strcmp(dir->d_name, ".") == 0 || strcmp(dir->d_name, "..") == 0) {
+                    continue;
+                }
+                size_t newpathlen = pathlen + 1 + strlen(dir->d_name);
+                char *newpath = malloc(newpathlen);
+                snprintf(newpath, newpathlen, "%s%s",path,dir->d_name);
+                remove_recursive(newpath);
+                free(newpath);
+            }
+        }
+        debug("rmdir=%s",path);
+        cretassure(!rmdir(path) || errno == ENOENT, "failed to remove dir '%s' with err=%d (%s)",path,errno,strerror(errno));
+    }else{
+        debug("remove=%s",path);
+        cretassure(!remove(path) || errno == ENOENT, "failed to remove file '%s' with err=%d (%s)",path,errno,strerror(errno));
+    }
+error:
+    safeFree(path);
+    safeFreeCustom(d, closedir);
 }
 
 void *echoserver(void *arg){
@@ -350,8 +395,8 @@ void *deleteserver(void *arg){
         }
         {
             buf[len] = 0;
-            printf("Delete file: %.*s",(int)len,buf);
-            unlink(buf);
+            printf("Delete path: %.*s\n",(int)len,buf);
+            remove_recursive(buf);
         }
         info("Delete: Client disconnected");
         safeClose(connfd);
