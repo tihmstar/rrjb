@@ -44,6 +44,11 @@ if test "x$win32" == "xtrue"; then
   LDFLAGS+=" -no-undefined -lws2_32"
 fi
 
+if test "$debug_build" = true; then
+  echo "*** Note: debug build requested ***"
+  CFLAGS+=" -g -O0 -DDEBUG=1"
+  CXXFLAGS+=" -g -O0 -DDEBUG=1"
+fi
 
 AC_CONFIG_FILES([Makefile
                  rrjb_client/Makefile])
