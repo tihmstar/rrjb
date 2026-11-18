@@ -101,6 +101,10 @@ int main_r(int argc, const char * argv[]) {
                 info("[+] Mounting Rootfs");
                 rrjb->mountRootFS();
                 info("[*] Rootfs mounted!");
+
+                info("[+] Mounting Datafs");
+                rrjb->mountDataFS();
+                info("[*] Datafs mounted!");
             }
         }
         return rrjb;

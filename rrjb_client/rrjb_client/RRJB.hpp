@@ -29,11 +29,13 @@ public:
 
     bool isRamdiskRW();
     bool isRootFSMounted();
-    
+    bool isDataFSMounted();
+
 
 #pragma mark easy funcs
     void remountRamdisk(); //make ramdisk writeable
     void mountRootFS();
+    void mountDataFS();
     void fstabRootRW();
 };
 

@@ -156,6 +156,17 @@ bool RRJB::isRootFSMounted(){
     }
 }
 
+bool RRJB::isDataFSMounted(){
+    std::string output = runCommand("/sbin/mount");
+    while (1) {
+        ssize_t nextnl = output.find("\n");
+        if (nextnl == std::string::npos) return false;
+        std::string firstline = output.substr(0,nextnl);
+        output = output.substr(nextnl+1);
+        if (firstline.find("/dev/disk0s1s2") != std::string::npos) return true;
+    }
+}
+
 #pragma mark easy funcs
 void RRJB::remountRamdisk(){
     if (isRamdiskRW()) return;
@@ -167,6 +178,12 @@ void RRJB::mountRootFS(){
     if (isRootFSMounted()) return;
     runCommand("/sbin/mount -t hfs /dev/disk0s1s1 /mnt1");
     retassure(isRootFSMounted(), "Failed to mount Rootfs");
+}
+
+void RRJB::mountDataFS(){
+    if (isDataFSMounted()) return;
+    runCommand("/sbin/mount -t hfs /dev/disk0s1s2 /mnt2");
+    retassure(isRootFSMounted(), "Failed to mount Datafs");
 }
 
 void RRJB::fstabRootRW(){
