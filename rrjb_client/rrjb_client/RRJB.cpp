@@ -207,7 +207,8 @@ void RRJB::fstabRootRW(){
     auto fstab = getFile("/mnt1/etc/fstab");
     std::string fstabstr{(char*)fstab.data(),fstab.size()};
     info("Old fstab:\n%s",fstabstr.c_str());
-    replaceAll(fstabstr, "ro", "rw");
+    replaceAll(fstabstr, " ro", " rw");
+    replaceAll(fstabstr, "\tro", "\trw");
     info("New fstab:\n%s",fstabstr.c_str());
     putFile("/mnt1/etc/fstab", fstabstr.data(), fstabstr.size());
 }
