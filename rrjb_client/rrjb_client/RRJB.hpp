@@ -28,6 +28,7 @@ public:
     void putFile(const char *path, const void *data, size_t size);
 
     bool isRamdiskRW();
+    bool isFSAPFS();
     bool isRootFSMounted();
     bool isDataFSMounted();
 

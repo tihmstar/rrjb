@@ -66,7 +66,9 @@ std::string RRJB::runCommand(const char *cmd){
     do {
         didReceive = IDevice::deviceReceive(fd, buf, sizeof(buf));
         if (didReceive < 0){
-            retassure(totalReceived, "Failed to receive response");
+            if (totalReceived == 0){
+                debug("Failed to receive response");
+            }
             break;
         }
         totalReceived += didReceive;
@@ -109,12 +111,8 @@ void RRJB::deleteFile(const char *path){
     retassure((fd = _dev.openPort(DELETEFILE_PORT)) != -1, "Failed to open delete port");
     IDevice::deviceSend(fd, path, strlen(path));
     IDevice::deviceSend(fd, "\n", 1);
-    try {
-        uint8_t byte;
-        IDevice::deviceReceive(fd, &byte, 1);
-    } catch (...) {
-        //
-    }
+    uint8_t byte;
+    assure(IDevice::deviceReceive(fd, &byte, 1) == 1);
 }
 
 void RRJB::putFile(const char *path, const void *data, size_t size){
@@ -122,16 +120,21 @@ void RRJB::putFile(const char *path, const void *data, size_t size){
     cleanup([&]{
         safeCloseCustom(fd, IDevice::closeDevicePort);
     });
-    deleteFile(path);
+    try {
+        deleteFile(path);
+    } catch (tihmstar::exception &e) {
+        debug("Failed to delete file '%s' with err:\n",path,e.dumpStr().c_str());
+    }
     retassure((fd = _dev.openPort(WRITEFILE_PORT)) != -1, "Failed to open write port");
     IDevice::deviceSend(fd, path, strlen(path));
-    IDevice::deviceSend(fd, "\n", 1);
+    assure(IDevice::deviceSend(fd, "\n", 1) == 1);
 
     const uint8_t *ptr = (const uint8_t *)data;
     while (size) {
+        ssize_t didSent = 0;
         size_t curSize = size;
         if (curSize > 0x1000) curSize = 0x1000;
-        retassure(IDevice::deviceSend(fd, ptr, curSize) == curSize, "Failed to send file");
+        retassure((didSent = IDevice::deviceSend(fd, ptr, curSize)) == curSize, "Failed to send file");
         size -= curSize;
         ptr += curSize;
     }
@@ -143,6 +146,11 @@ bool RRJB::isRamdiskRW(){
     assure(nextnl != std::string::npos);
     std::string firstline = output.substr(0,nextnl);
     return firstline.find("read-only") == std::string::npos;
+}
+
+bool RRJB::isFSAPFS(){
+    std::string output = runCommand("/sbin/mount");
+    return output.find("apfs") != std::string::npos;
 }
 
 bool RRJB::isRootFSMounted(){
@@ -176,13 +184,21 @@ void RRJB::remountRamdisk(){
 
 void RRJB::mountRootFS(){
     if (isRootFSMounted()) return;
-    runCommand("/sbin/mount -t hfs /dev/disk0s1s1 /mnt1");
+    if (isFSAPFS()){
+        runCommand("/sbin/mount -t apfs /dev/disk0s1s1 /mnt1");
+    }else{
+        runCommand("/sbin/mount -t hfs /dev/disk0s1s1 /mnt1");
+    }
     retassure(isRootFSMounted(), "Failed to mount Rootfs");
 }
 
 void RRJB::mountDataFS(){
     if (isDataFSMounted()) return;
-    runCommand("/sbin/mount -t hfs /dev/disk0s1s2 /mnt2");
+    if (isFSAPFS()){
+        runCommand("/sbin/mount -t apfs /dev/disk0s1s2 /mnt2");
+    }else{
+        runCommand("/sbin/mount -t hfs /dev/disk0s1s2 /mnt2");
+    }
     retassure(isRootFSMounted(), "Failed to mount Datafs");
 }
 

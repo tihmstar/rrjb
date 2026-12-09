@@ -95,7 +95,7 @@ int error(const char *str, ...){
 void remove_recursive(const char *path_){
     int err = 0;
     struct stat fst = {};        
-    if (stat(path_, &fst) != 0) return;
+    if (lstat(path_, &fst) != 0) return;
     DIR *d = NULL;
     char *path = strdup(path_);
 
@@ -289,7 +289,7 @@ void *readserver(void *arg){
         }
         {
             buf[len] = 0;
-            printf("Reading file: %.*s",(int)len,buf);
+            printf("Reading file: %s",buf);
             int fd = open(buf, O_RDONLY);
             if (fd != -1){
                 while ((len = read(fd, buf, sizeof(buf))) > 0) {
@@ -342,7 +342,7 @@ void *writeserver(void *arg){
         }
         {
             buf[len] = 0;
-            printf("Write file: %.*s",(int)len,buf);
+            printf("Write file: '%s'\n",buf);
             int fd = open(buf, O_CREAT | O_TRUNC | O_WRONLY, 0777);
             if (fd != -1){
                 while ((len = read(connfd, buf, sizeof(buf)-1)) > 0) {
@@ -395,9 +395,10 @@ void *deleteserver(void *arg){
         }
         {
             buf[len] = 0;
-            printf("Delete path: %.*s\n",(int)len,buf);
+            printf("Delete path: '%s'\n",buf);
             remove_recursive(buf);
         }
+        write(connfd, buf, 1);
         info("Delete: Client disconnected");
         safeClose(connfd);
     }
